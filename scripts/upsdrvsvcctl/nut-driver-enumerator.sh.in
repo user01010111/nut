@@ -1238,7 +1238,7 @@ systemd_checkInstanceDirs() {
                     _TARGET="`readlink -f "$_LINK"`" || continue
                     case "${_TARGET##*/}" in
                         nut-driver@*.service.d)
-                            [ "${_TARGET%/*}" -ef "$SYSTEMD_CONFPATH" ] || continue
+                            env test "${_TARGET%/*}" -ef "$SYSTEMD_CONFPATH" || continue
                             log_error "Creating '$_TARGET' would also supply drop-ins for '$_LINK'"
                             return 1 ;;
                     esac
@@ -1247,7 +1247,7 @@ systemd_checkInstanceDirs() {
                 set -- "${SYSTEMD_CONFPATH}"/nut-driver@*.service.d ;;
         esac
         for _DIR do
-            [ "$_LINK" != "$_DIR" ] && [ "$_LINK" -ef "$_DIR" ] || continue
+            [ "$_LINK" != "$_DIR" ] && env test "$_LINK" -ef "$_DIR" || continue
             # A dedicated directory can have an arbitrary name, including
             # a .d suffix. Only another systemd drop-in would share our files.
             systemd_isUnitDropinDir "$_DIR" || continue
