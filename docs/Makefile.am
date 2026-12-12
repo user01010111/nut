@@ -687,6 +687,12 @@ A2X_COMMON_OPTS = $(ASCIIDOC_VERBOSE) \
 # NOTE: MKDIR_P may be defined via expanded $(top_builddir)/install-sh
 # so should be run from $(abs_builddir) to be safe, as we jump around
 # the build workspace
+
+# For some reason, parallel builds of man pages on FreeBSD 15 with tmpfs
+# (to create a tarball during `make dist`, or inside `make distcheck`
+# context) fail sufficiently often to be noticeable. May be a system
+# problem with some files not becoming visible in time (some other
+# tests had failed suspiciously similarly). Sleep just in case...
 DOCBUILD_BEGIN = { \
     if test -n "$${A2X_OUTDIR}" && test "$${A2X_OUTDIR}" != '.' ; then \
         rm -rf "./$${A2X_OUTDIR}" || true ; \
@@ -707,6 +713,12 @@ DOCBUILD_BEGIN = { \
     && test ! -w "${builddir}/docbook-xsl.css" \
     ; then chmod u+w "${builddir}/docbook-xsl.css" ; fi ; \
     chmod -R u+w "./$${A2X_OUTDIR}" || true; \
+    case "-$(MAKEFLAGS) $(AM_MAKEFLAGS)" in \
+        *-j|*-j" "*|*-{j,l}{0,1,2,3,4,5,6,7,8,9}*|*-[jl][0123456789]*|*{-l,--jobs,--load-average,--max-load}" "{-,0,1,2,3,4,5,6,7,8,9}*|*--jobserver*|*--jobs" "[0123456789]*|*--load-average" "[0123456789]*|*--max-load" "[0123456789]*) \
+            case "`uname -s | tr 'A-Z' 'a-z'`" in \
+                *freebsd*) sleep 1 ;; \
+            esac ;; \
+    esac ; \
 }
 
 # When moving "*" hope a2x did not make any "hidden" files
@@ -718,9 +730,14 @@ DOCBUILD_END = { \
         chmod -R u+w "./$${A2X_OUTDIR}" || true; \
         test -d '$@' && rm -rf '$@' || true ; \
         rm -f "./$${A2X_OUTDIR}/"*docinfo*.xml* || exit ; \
-        mv -f "./$${A2X_OUTDIR}/$(@F)" ./ || exit ; \
-        mv -f "./$${A2X_OUTDIR}/"*.* ./ 2>/dev/null || true ; \
-        rm -rf "./$${A2X_OUTDIR}" ; \
+        RESMV=0; \
+        mv -f "./$${A2X_OUTDIR}/$(@F)" ./ || RESMV=$$? ; \
+        if [ 0 = $$RESMV ] ; then \
+            mv -f "./$${A2X_OUTDIR}/"*.* ./ 2>/dev/null || true ; \
+            rm -rf "./$${A2X_OUTDIR}" ; \
+        else \
+            RES=$$RESMV ; \
+        fi ; \
     fi ; \
 }
 
@@ -766,6 +783,20 @@ GENERATE_HTML_SINGLE = ( \
 	                $(MAKE) $(AM_MAKEFLAGS) "`basename '$(@F)'`"-contentchecked || RES=$$? ; \
 	            fi ; \
 	        fi ;; \
+	    *) \
+	        if [ "$$RES" != 0 ] ; then \
+	            case "-$(MAKEFLAGS) $(AM_MAKEFLAGS)" in \
+	                *-j|*-j" "*|*-{j,l}{0,1,2,3,4,5,6,7,8,9}*|*-[jl][0123456789]*|*{-l,--jobs,--load-average,--max-load}" "{-,0,1,2,3,4,5,6,7,8,9}*|*--jobserver*|*--jobs" "[0123456789]*|*--load-average" "[0123456789]*|*--max-load" "[0123456789]*) \
+	                    case "`uname -s | tr 'A-Z' 'a-z'`" in \
+	                        *freebsd*) sleep 1 ; \
+	                            echo "  DOC-HTML	RETRY: Generating $@"; \
+	                            $(DOCBUILD_BEGIN) ; RES=0; \
+	                            $(A2X) $(A2X_COMMON_OPTS) --attribute=xhtml11_format --format=xhtml --xsl-file=$(srcdir)/xhtml.xsl '$<' || RES=$$? ; \
+	                            $(DOCBUILD_END) ; \
+	                        ;; \
+	                    esac ;; \
+	            esac ; \
+	        fi ;; \
 	esac ; \
 	exit $$RES ; \
 )
@@ -787,7 +818,20 @@ GENERATE_HTML_CHUNKED = ( \
 	echo "  DOC-HTML-CHUNKED	Generating $@"; \
 	$(DOCBUILD_BEGIN) ; RES=0; \
 	$(A2X) $(A2X_COMMON_OPTS) --attribute=chunked_format --format=chunked --xsl-file=$(srcdir)/chunked.xsl '$<' || RES=$$? ; \
-	$(DOCBUILD_END) ; exit $$RES ; \
+	$(DOCBUILD_END) ; \
+    if [ 0 = "$${RES}" ] ; then exit 0 ; fi ; \
+    case "-$(MAKEFLAGS) $(AM_MAKEFLAGS)" in \
+        *-j|*-j" "*|*-{j,l}{0,1,2,3,4,5,6,7,8,9}*|*-[jl][0123456789]*|*{-l,--jobs,--load-average,--max-load}" "{-,0,1,2,3,4,5,6,7,8,9}*|*--jobserver*|*--jobs" "[0123456789]*|*--load-average" "[0123456789]*|*--max-load" "[0123456789]*) \
+            case "`uname -s | tr 'A-Z' 'a-z'`" in \
+                *freebsd*) sleep 1 ; \
+                    echo "  DOC-HTML-CHUNKED	RETRY: Generating $@"; \
+                    $(DOCBUILD_BEGIN) ; RES=0; \
+                    $(A2X) $(A2X_COMMON_OPTS) --attribute=chunked_format --format=chunked --xsl-file=$(srcdir)/chunked.xsl '$<' || RES=$$? ; \
+                    $(DOCBUILD_END) ; \
+                ;; \
+            esac ;; \
+    esac ; \
+    exit $$RES ; \
 )
 
 *.chunked: common.xsl chunked.xsl
@@ -796,15 +840,31 @@ GENERATE_HTML_CHUNKED = ( \
 .adoc-prepped.chunked:
 	@$(GENERATE_HTML_CHUNKED)
 
+A2X_PDF_OPTS = $(A2X_COMMON_OPTS) --attribute=pdf_format --format=pdf \
+    --dblatex-opts="-p \"$(abs_srcdir)/pdf.xsl\" -i \"$(abs_srcdir)\"" -a docinfo1
+
 # Note: non-HTML a2x modes may ignore the destination directory
 GENERATE_PDF = ( \
 	A2X_OUTDIR="tmp/pdf.$(@F).$$$$" ; \
 	echo "  DOC-PDF	Generating $@"; \
 	$(DOCBUILD_BEGIN) ; RES=0; \
 	if [ -s "$${A2X_OUTDIR}/docinfo.xml" ] ; then A2X_DOCINFO_DIR="$${A2X_OUTDIR}"; fi ; \
-	$(A2X) $(A2X_COMMON_OPTS) --attribute=pdf_format --format=pdf \
-	    --dblatex-opts="-p \"$(abs_srcdir)/pdf.xsl\" -i \"$(abs_srcdir)\"" -a docinfo1 '$<' || RES=$$? ; \
-	$(DOCBUILD_END) ; exit $$RES ; \
+	$(A2X) $(A2X_PDF_OPTS) '$<' || RES=$$? ; \
+	$(DOCBUILD_END) ; \
+    if [ 0 = "$${RES}" ] ; then exit 0 ; fi ; \
+    case "-$(MAKEFLAGS) $(AM_MAKEFLAGS)" in \
+        *-j|*-j" "*|*-{j,l}{0,1,2,3,4,5,6,7,8,9}*|*-[jl][0123456789]*|*{-l,--jobs,--load-average,--max-load}" "{-,0,1,2,3,4,5,6,7,8,9}*|*--jobserver*|*--jobs" "[0123456789]*|*--load-average" "[0123456789]*|*--max-load" "[0123456789]*) \
+            case "`uname -s | tr 'A-Z' 'a-z'`" in \
+                *freebsd*) sleep 1 ; \
+                    echo "  DOC-PDF	RETRY: Generating $@"; \
+                    $(DOCBUILD_BEGIN) ; RES=0; \
+	                if [ -s "$${A2X_OUTDIR}/docinfo.xml" ] ; then A2X_DOCINFO_DIR="$${A2X_OUTDIR}"; fi ; \
+                    $(A2X) $(A2X_PDF_OPTS) '$<' || RES=$$? ; \
+                    $(DOCBUILD_END) ; \
+                ;; \
+            esac ;; \
+    esac ; \
+    exit $$RES ; \
 )
 
 $(ASCIIDOC_PDF): pdf.xsl nut-pdf.sty
@@ -836,7 +896,7 @@ SPELLCHECK_SRC_DEFAULT = \
 	../scripts/augeas/README.adoc ../lib/README.adoc \
 	../tools/nut-scanner/README.adoc \
 	../AUTHORS ../COPYING ../LICENSE-GPL2 ../LICENSE-GPL3 ../LICENSE-DCO \
-	../SECURITY.md \
+	../SECURITY.md ../AGENTS.md \
 	$(ALL_TXT_SRC)
 
 # TOTHINK: Fit SECURITY.md policy into the main asciidoc trail?
@@ -1134,6 +1194,18 @@ spellcheck: @dotMAKE@
 		echo "=====================================================================" ; \
 	 fi >&2 ; exit 0
 	@$(SOURCE_CHECK_UNICODE)
+	@if grep _ '$(abs_srcdir)/$(NUT_SPELL_DICT)' | grep -v personal_ws ; then \
+		echo "=====================================================================" ; \
+		echo "FAILED sanity-check of dictionary file '$(NUT_SPELL_DICT)':" ; \
+		echo "=====================================================================" ; \
+		echo "It should not contain words with underscores, this confuses older"; \
+		echo "versions of the tool, and seems effectively treated as white-space"; \
+		echo "between two asserted correctly spelled words by newer versions."; \
+		echo "=====================================================================" ; \
+		test x"$(SPELLCHECK_ERROR_FATAL)" = xno || exit 1; \
+		echo "NOTE: SPELLCHECK_ERROR_FATAL == no so this make does not break the build!"; \
+		echo "=====================================================================" ; \
+	 fi
 
 # Interactively spell check all documentation source files below (so a human
 # can edit the documentation errors and/or add words to custom dictionary).
