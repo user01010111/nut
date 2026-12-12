@@ -958,7 +958,7 @@ jobs should be available for exploration on the respective CI platforms.
 USB-connected devices
 ^^^^^^^^^^^^^^^^^^^^^
 
-If you plan to use an UPS which is locally connected to an USB port,
+If you plan to use a UPS connected to a local USB port,
 you have to bind it to the WinUSB driver, so that NUT (built with
 libusb-1.0) can open it. Most UPS devices are bound to the Windows HID
 driver by default. You can use the `wdi-simple` program shipped with NUT
@@ -989,7 +989,7 @@ Windows is built with libusb-1.0 only, and does not support that driver
 (see <<Windows_USB,USB-connected devices>> above instead).
 
 NOTE: A new installer based on the WiX Toolset is being worked on, see
-link:scripts/Windows/Installer/README.adoc[scripts/Windows/Installer/README.adoc]
+link:https://github.com/networkupstools/nut/blob/master/scripts/Windows/Installer/README.adoc[scripts/Windows/Installer/README.adoc]
 and https://github.com/networkupstools/nut/issues/1485 for details.
 
 If you have selected default directory, all configuration files are located in

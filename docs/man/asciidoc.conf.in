@@ -43,6 +43,12 @@ ifdef::backend-docbook[]
 endif::backend-docbook[]
 
 ifdef::backend-xhtml11[]
+# The website builds all HTML manuals. Other non-Windows builds omit nut.exe.
+ifndef::website[]
+[attributes]
+@HAVE_WINDOWS_FALSE@nut-exe-online=
+endif::website[]
+
 [linkman-inlinemacro]
 <a href="{target}.html">{target}{0?({0})}</a>
 [linkman2-inlinemacro]

@@ -58,8 +58,8 @@ before choosing a setup.
 Set up a UPS connected to this computer
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-This path covers one computer powered by one UPS, with a local USB or serial
-communication connection to that UPS. The computer needs a driver, `upsd`
+Use this path for one computer powered by one UPS and connected to it
+by USB or a serial cable. The computer needs a driver, `upsd`
 and `upsmon` for automatic shutdown protection.
 
 . *Choose a driver.* Check
@@ -70,23 +70,28 @@ ifndef::website[]
 <<HCL,hardware compatibility>>
 endif::website[]
   and read the selected driver's manual for connection settings and limitations.
-. *Choose the installation and startup method.* Use your package instructions,
-  or the
+. *Install NUT.* Follow your package instructions or the
 ifdef::website[]
 link:docs/user-manual.chunked/_installation_instructions.html[source installation instructions]
 endif::website[]
 ifndef::website[]
 <<_installation_instructions,source installation instructions>>
 endif::website[]
-  when building NUT yourself. Read
+  for a custom build. Check
 ifdef::website[]
 link:docs/user-manual.chunked/Configuration_notes.html#_startup_integration[startup integration]
 endif::website[]
 ifndef::website[]
 <<_startup_integration,startup integration>>
 endif::website[]
-  before starting processes; do not start a second manual copy of a
-  service-managed driver or daemon.
+  before starting services. If your package uses
+ifdef::website[]
+link:docs/man/nut.conf.html[nut.conf(5)],
+endif::website[]
+ifndef::website[]
+linkman:nut.conf[5],
+endif::website[]
+  set `MODE=standalone`. Avoid starting a second copy of a service by hand.
 . *Establish device communication.* Follow
 ifdef::website[]
 link:docs/user-manual.chunked/Configuration_notes.html#Driver_configuration[driver configuration]
@@ -101,14 +106,14 @@ endif::website[]
 ifndef::website[]
 <<_data_server_configuration_upsd,data server configuration>>.
 endif::website[]
-. *Check the readings.* Follow
+. *Check the readings.* Use the
 ifdef::website[]
-link:docs/user-manual.chunked/Configuration_notes.html#_check_the_ups_data[checking UPS data]
+link:docs/user-manual.chunked/Configuration_notes.html#_check_the_ups_data[status commands]
 endif::website[]
 ifndef::website[]
-<<_check_the_ups_data,checking UPS data>>
+<<_check_the_ups_data,status commands>>
 endif::website[]
-  and compare the reported status with the device's actual condition.
+  to compare the reported status with the UPS display or indicators.
 . *Configure shutdown protection.* Follow
 ifdef::website[]
 link:docs/user-manual.chunked/Configuration_notes.html#UPS_shutdown[automatic shutdown configuration]
@@ -139,14 +144,15 @@ endif::website[]
 Protect another computer using an existing NUT server
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-For a computer powered by a UPS already managed by a NUT server and primary
-monitor, install `upsmon` and configure it as a secondary. It connects to
-the existing server over the network.
+If the UPS already has a NUT server and a primary monitor, install
+`upsmon` on the additional computer. It connects to the server as a
+secondary and shuts down its own host.
 
-. *Identify the power source and server.* Obtain the UPS name, server address
-  and port, and monitoring credentials from the server administrator. Confirm
-  that this is the UPS supplying the additional computer.
-. *Prepare the server side.* Review the listening addresses in
+. *Identify the UPS.* Confirm which UPS powers this computer. Ask the
+  server administrator for its name, the server address and port, and
+  monitoring credentials.
+. *Prepare the server side.* For packages that use `nut.conf`, check that
+  the server uses `MODE=netserver`. Review the listening addresses in
 ifdef::website[]
 link:docs/man/upsd.conf.html[upsd.conf(5)],
 endif::website[]
@@ -167,15 +173,16 @@ endif::website[]
 ifndef::website[]
 <<NUT_Security,security guidance>>.
 endif::website[]
-. *Check data access from the additional computer.* Use the status-query
-  guidance in
+. *Check data access.* On the new client, run `upsc myups@server:3493 ups.status`
+  using the UPS name, host and port you obtained. Compare the result with
+  the reading on the server. See
 ifdef::website[]
 link:docs/man/upsc.html[upsc(8)].
 endif::website[]
 ifndef::website[]
 linkman:upsc[8].
 endif::website[]
-. *Configure the additional computer's monitor.* Follow
+. *Configure the monitor.* See
 ifdef::website[]
 link:docs/user-manual.chunked/Configuration_notes.html#_create_a_monitor_directive_for_upsmon[the MONITOR configuration]
 endif::website[]
@@ -190,7 +197,7 @@ ifndef::website[]
 linkman:upsmon.conf[5]
 endif::website[]
   for the secondary role, local shutdown command and configuration permissions.
-  Follow the package's
+  Check the package's
 ifdef::website[]
 link:docs/user-manual.chunked/Configuration_notes.html#_startup_integration[startup integration].
 endif::website[]
@@ -204,24 +211,23 @@ endif::website[]
 ifndef::website[]
 linkman:nut.conf[5],
 endif::website[]
-  set `MODE=netclient` on the additional computer. Each computer's `upsmon`
-  handles that computer's shutdown.
-. *Check monitoring and coordinated shutdown.* Use
+  set `MODE=netclient` on the new client.
+. *Verify monitoring.* Follow the
 ifdef::website[]
 link:docs/user-manual.chunked/Configuration_notes.html#_checking_upsmon[monitor login checks]
 endif::website[]
 ifndef::website[]
 <<_checking_upsmon,monitor login checks>>
 endif::website[]
-  first. Coordinate
+  and confirm the login in the server's `upsd` log. Schedule
 ifdef::website[]
 link:docs/user-manual.chunked/Configuration_notes.html#Testing_shutdowns[shutdown testing]
 endif::website[]
 ifndef::website[]
 <<Testing_shutdowns,shutdown testing>>
 endif::website[]
-  with the administrator of the UPS and all affected systems. These tests
-  shut down the protected computers.
+  with everyone affected. Start the test on the host running the primary
+  `upsmon`. On a secondary-only host, the command shuts down that host alone.
 
 [[Start_here_status]]
 Read UPS status or collect monitoring data
@@ -418,7 +424,7 @@ ifdef::website[]
 - link:ups-protocols.html[UPS protocols library]
 - link:docs/man/index.html#Developer_man[Developer manual pages]
 - link:nut-qa.html[NUT Quality Assurance]
-- link:ddl/index.html[Devices Dumps Library (DDL)]: Provides simulation data to the linkman:dummy-ups[8] driver
+- link:ddl/index.html[Devices Dumps Library (DDL)]: Provides simulation data to the link:docs/man/dummy-ups.html[dummy-ups(8)] driver
 endif::website[]
 ifndef::website[]
 - linkdoc:developer-guide[NUT Developer Guide]

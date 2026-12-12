@@ -444,7 +444,7 @@ but still want the data server to run, respond and report zero devices
 (e.g. on an automatically managed monitoring deployment), you can enable
 the `ALLOW_NO_DEVICE true` option in the 'upsd.conf' file.
 
-NOTE: Normally `upsd` requires that at all `LISTEN` directives defined
+NOTE: Normally `upsd` requires that all `LISTEN` directives defined
 in the 'upsd.conf' file are honoured (except for mishaps possible with
 many names of `localhost`), and refuses to start otherwise. If you want
 to allow start-up in cases where at least one but possibly not all of
@@ -501,7 +501,7 @@ Look at all of the status data which is being monitored.
 
 What happens now depends on the kind of device and driver you have.
 In the list, you should see `ups.status` with the same value you got
-above.  A sample run on an UPS (Eaton Ellipse MAX 1100) looks like this:
+above.  A sample run on a UPS (Eaton Ellipse MAX 1100) looks like this:
 
 	battery.charge: 100
 	battery.charge.low: 20
@@ -862,7 +862,7 @@ Any errors seen here are probably due to an error in the config files of either
 Startup scripts
 ^^^^^^^^^^^^^^^
 
-NOTE: This step is not need if you installed from packages.
+NOTE: Skip this step if your package already handles it.
 
 Edit your startup scripts, and add a call to `upsmon`.
 
@@ -874,14 +874,14 @@ being able to contact the server.
 You may delete the `POWERDOWNFLAG` in the startup scripts, but it is not
 necessary. `upsmon` will clear that file for you when it starts.
 
-NOTE: Init script examples are provide in the 'scripts' directory of
+NOTE: Init script examples are provided in the 'scripts' directory of
 the NUT source tree, and in the various <<_binary_packages,packages>>
 that exist.
 
 Shutdown scripts
 ^^^^^^^^^^^^^^^^
 
-NOTE: This step is not need if you installed from packages.
+NOTE: Skip this step if your package already handles it.
 
 Edit your shutdown scripts, and add `upsdrvctl shutdown`.
 
@@ -946,16 +946,19 @@ turning off the power. To do so, use the `-t` argument:
 It will display the sequence without actually calling the drivers.
 
 
-You can finally test a forced shutdown sequence (FSD) using:
+Run a forced shutdown (FSD) test on the host where `upsmon` is primary
+for the UPS. The command sets the FSD flag on *every* UPS that this
+`upsmon` monitors as primary. Schedule downtime for all affected systems
+before running it.
 
 	:; upsmon -c fsd
 
 This will execute a full shutdown sequence, as presented in
 <<Shutdown_design,Shutdown design>>, starting from the 3rd step.
 
-If everything works correctly, the computer will be forcibly powered
-off, may remain off for a few seconds to a few minutes (depending on
-the driver and UPS type), then will power on again.
+Check that the protected systems shut down cleanly before the UPS cuts
+power. If the UPS restores power automatically, verify that each system
+configured to restart on power return starts up again.
 
 If your UPS just sits there and never resets the load, you are vulnerable
 to a power race and should add the "reboot after timeout" hack at the very

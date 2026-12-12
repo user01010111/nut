@@ -8,13 +8,23 @@ This project is the result of years of work by many individuals and companies.
 Many people have written or tweaked the software; the drivers, clients, server
 and documentation have all received valuable attention from numerous sources.
 
-Many of them are listed within the source code, linksrcdoc:AUTHORS[] file,
-release notes, and mailing list archives, but some prefer to be anonymous.
+Many of them are listed in the source code, the
+ifdef::website[]
+link:https://github.com/networkupstools/nut/blob/master/AUTHORS[AUTHORS]
+endif::website[]
+ifndef::website[]
+linksrcdoc:AUTHORS[]
+endif::website[]
+file, release notes, and mailing list archives. Some prefer to be anonymous.
 
 Companies and organizations that have helped with various aspects of project
 infrastructure are listed in
-linkdoc:user-manual[Acknowledgements of organizations which help with NUT CI
-and other daily operations,acknowledgements-ci-ops,README.adoc,Overview].
+ifdef::website[]
+link:docs/user-manual.chunked/Overview.html#acknowledgements-ci-ops[the NUT User Manual].
+endif::website[]
+ifndef::website[]
+<<acknowledgements-ci-ops,the overview of NUT CI and daily operations>>.
+endif::website[]
 
 This software would not be possible without their help.
 

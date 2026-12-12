@@ -112,19 +112,16 @@ oneself in the foot...
 
 [[FAQ_access_denied]]
 
-In this case, "access denied" means the access to linkman:upsd[8], not the
-device communication port.  You're being denied since the system has no
-permission to speak to `upsd` according to its access controls.
+If `upsd` replies with `ERR ACCESS-DENIED`, check which request failed.
 
-There can be due to various reasons. To fix it, check:
+- For a monitor login, check the username, password and role in
+  linkman:upsmon.conf[5] against the account in linkman:upsd.users[5].
+- For a setting change or instant command, check that the account has
+  permission for that operation in linkman:upsd.users[5].
+- If the server uses TCP wrappers, check `hosts.allow` and `hosts.deny`.
 
-- the LISTEN directive in linkman:upsd.conf[5]. It should allow your
-  local or remote access method,
-- your firewall rules. Port '3493/tcp' must be opened to incoming connections,
-- your *tcp-wrappers* configuration (`hosts.allow` and `hosts.deny`) if used.
-
-Refer to the linkman:upsd[8] and linkman:upsd.conf[5] man pages for more
-information.
+If the client cannot connect at all, see the
+<<FAQ_server_connection,server connection checks>>.
 
 == I get a 'not listening on...' error from upsd.
 
@@ -218,13 +215,13 @@ bigger than it is now.  You'd have one less process, but the
 RAM consumption would be pretty close to what you have now -- but
 consumed on each system involved.
 
-See the "Data Room" section in linkdoc:user-manual[configuration notes,Configuration_notes,,Configuration_notes] for
+See the linkdoc:user-manual[Data Room section,DataRoom,,Configuration_notes] for
 more configuration ideas and explanations.
 
 *Answer 2*
 
 If this really bothers you, roll up your sleeves and use the
-linkman:sockdebug[8]] code to write a "upsmon" type program that sits on
+linkman:sockdebug[8] code to write a "upsmon" type program that sits on
 top of the state sockets.  It won't work over the network, but it means
 you don't need `upsd`.  It also means only one host can monitor the
 UPS.
@@ -678,8 +675,7 @@ with no visible interruption in service.
 If you purposely shut down early, you guarantee an interruption in
 service by bringing down the box.
 
-See linkman:upssched[8] for information on how you can shutdown early if
-this is what you really want to do.
+See linkman:upssched[8] for ways to shut down earlier.
 
 == The CGI programs report 'access to that host is not authorized' --  what's going on?
 
@@ -702,12 +698,10 @@ any of the user accounts which run inside the jail.
 
 [[FAQ_server_connection]]
 
-Assuming you haven't changed the TCP port number on the command line or at
-compile-time, then you may have some sort of firewall blocking the connection.
-
-`upsd` listens on TCP port '3493' by default. If you do not specify a `LISTEN`
-directive in `upsd.conf`, `upsd` only listens on the loopback interface.
-See the linkman:upsd.conf[5] man page for details.
+Check the host and port the client uses. By default, `upsd` listens only
+on the loopback interface, on TCP port 3493. For remote clients, check
+the `LISTEN` directives in linkman:upsd.conf[5] and confirm that the
+firewall permits connections from those clients to the configured port.
 
 == How do you make upsmon reload the config file?
 
