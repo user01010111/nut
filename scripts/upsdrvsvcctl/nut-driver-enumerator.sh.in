@@ -1277,7 +1277,7 @@ systemd_findSavedDeviceName() {
                 # A foreign unit sharing this file cannot own a NUT mapping.
                 for _OTHER in "${SYSTEMD_CONFPATH}"/*.service.d/nut-driver-enumerator-generated-devicename.conf ; do
                     case "${_OTHER%/*}" in */nut-driver@*.service.d) continue ;; esac
-                    [ "$_OTHER" -ef "$_FILE" ] && continue 2
+                    env test "$_OTHER" -ef "$_FILE" && continue 2
                 done
             fi
             printf '%s\n' "${_UNIT%.d}"
